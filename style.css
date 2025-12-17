@@ -1,0 +1,207 @@
+:root{
+  /* 고해상도 배경(1440x1024) 비율 */
+  --split: 52%;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:#ffffff;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", Apple SD Gothic Neo, Helvetica, Arial;
+}
+
+.app{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+
+.stage{
+  /* 화면은 과하게 커지지 않게, 대신 배경은 고해상도로 선명하게 */
+  width:min(1110px, 100%);
+  aspect-ratio: 1440 / 1024;
+  position:relative;
+  overflow:hidden;
+  border-radius:0;
+  background:#fff;
+  isolation:isolate;
+}
+
+.bg{
+  position:absolute;
+  inset:0;
+  background-image: var(--bg);
+  background-size: 100% 100%;
+  background-repeat:no-repeat;
+  background-position:center;
+  pointer-events:none;
+}
+
+.bg--left{clip-path: inset(0 calc(100% - var(--split)) 0 0)}
+.bg--right{clip-path: inset(0 0 0 var(--split))}
+
+.stage[data-state="1"]{ --bg: url("./assets/bg_main_hd.png"); }
+/* frame2~4는 '가이드 없는' 깨끗한 배경을 사용 */
+.stage[data-state="2"]{ --bg: url("./assets/bg_clean_hd.png"); }
+.stage[data-state="3"]{ --bg: url("./assets/bg_clean_hd.png"); }
+.stage[data-state="4"]{ --bg: url("./assets/bg_clean_hd.png"); }
+.stage[data-state="5"]{ --bg: url("./assets/frame5_a_hd.png"); }
+
+/* 캐릭터 둠칫둠칫: 왼쪽 레이어만 흔들기 */
+/* NOTE: 예전에는 bg--left(이미지 절반)을 흔들어서 '화면이 흔들리는' 느낌이 났음.
+   이제는 frame5에서 캐릭터만 별도 레이어로 흔들린다. */
+
+.file{display:none}
+.is-hidden{display:none !important}
+
+/* frame5: 7(arms up) ↔ 8(arms down) 크로스페이드 레이어 */
+.bg5{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  display:none;
+}
+.bg5__a,
+.bg5__b{
+  position:absolute;
+  inset:0;
+  background-size: 100% 100%;
+  background-repeat:no-repeat;
+  background-position:center;
+  transform: translateZ(0);
+  backface-visibility:hidden;
+}
+.bg5__a{ background-image: url("./assets/frame5_a_hd.png"); opacity:1; }
+.bg5__b{ background-image: url("./assets/frame5_b_hd.png"); opacity:0; }
+
+/* state=5일 때는 split 배경 대신 bg5를 보여준다 */
+.stage[data-state="5"] .bg{ display:none; }
+.stage[data-state="5"] .bg5{ display:block; }
+
+/* 재생 중: 7→8→7 부드럽게 반복 */
+.stage[data-state="5"].dance .bg5__b{
+  animation: armsBlend 0.62s ease-in-out infinite;
+}
+@keyframes armsBlend{
+  0%{opacity:0}
+  50%{opacity:1}
+  100%{opacity:0}
+}
+
+/* 투명 버튼 영역 */
+.hotspot{
+  position:absolute;
+  border:0;
+  padding:0;
+  margin:0;
+  background:transparent;
+  cursor:pointer;
+  z-index:5;
+}
+.hotspot[role="button"]{cursor:default}
+.hotspot:focus-visible{outline:2px solid rgba(0,0,0,0.35); outline-offset:2px}
+
+/* frame1: 카메라(생각풍선 안) */
+.hotspot--camera{
+  top: 6.5%;
+  right: 2.8%;
+  width: 30%;
+  height: 26%;
+}
+
+/* frame2~4: 홈/휴지통 */
+.hotspot--home{
+  top: 2.3%;
+  left: 2.1%;
+  width: 6.8%;
+  height: 9.5%;
+}
+.hotspot--trash{
+  top: 2.1%;
+  right: 2.0%;
+  width: 6.8%;
+  height: 9.5%;
+}
+
+/* frame5: 재생/정지(상단 좌측 두번째) */
+.hotspot--play{
+  top: 2.1%;
+  left: 9.5%;
+  width: 6.8%;
+  height: 9.5%;
+}
+
+/* 안내 문구 */
+.hint{
+  /* 스샷 그대로 재현을 위해 화면에는 숨김 */
+  display:none;
+}
+
+/* 업로드 사진 박스: 스샷 느낌(회색 + 그림자) */
+.photo{
+  position:absolute;
+  width: clamp(120px, 14.5%, 170px);
+  aspect-ratio: 1/1;
+  background: #d8d8d8;
+  box-shadow: 0 10px 18px rgba(0,0,0,0.18);
+  border-radius: 0;
+  overflow:hidden;
+  z-index: 6;
+  touch-action:none;
+  user-select:none;
+}
+.photo img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+.photo__label{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  font-size: 14px;
+  color: rgba(0,0,0,0.55);
+  letter-spacing: -0.2px;
+  pointer-events:none;
+}
+
+.photo.dragging{cursor:grabbing; box-shadow:0 16px 28px rgba(0,0,0,0.22)}
+
+/* 음표(프레임5 보강용) */
+.notes{
+  position:absolute;
+  left: 36%;
+  top: 14%;
+  width: 28%;
+  height: 16%;
+  pointer-events:none;
+  z-index: 7;
+}
+.note{
+  position:absolute;
+  font-size: 22px;
+  color:#1a1a1a;
+  opacity:0;
+  animation: floatNote 1.3s ease-out infinite;
+}
+.note:nth-child(1){left:0%;top:40%;animation-delay:0s}
+.note:nth-child(2){left:18%;top:15%;animation-delay:0.25s}
+.note:nth-child(3){left:40%;top:42%;animation-delay:0.5s}
+.note:nth-child(4){left:62%;top:10%;animation-delay:0.75s}
+
+@keyframes floatNote{
+  0%{transform:translateX(0) translateY(14px); opacity:0}
+  20%{opacity:1}
+  100%{transform:translateX(26px) translateY(-18px); opacity:0}
+}
+
+@media (max-width: 720px){
+  .app{padding:10px}
+  .hint{font-size:13px}
+}
